@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Captain CP 🏴‍☠️</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0a;
+            color: #e0e0e0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            padding: 15px 20px;
+            border-bottom: 2px solid #00ff88;
+            box-shadow: 0 2px 10px rgba(0, 255, 136, 0.2);
+        }
+
+        .header h1 {
+            font-size: 24px;
+            color: #00ff88;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status {
+            font-size: 12px;
+            color: #888;
+            margin-top: 5px;
+        }
+
+        .status.online {
+            color: #00ff88;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            word-wrap: break-word;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #0066ff 0%, #0088ff 100%);
+            color: white;
+        }
+
+        .message.captain {
+            align-self: flex-start;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            border: 1px solid #00ff88;
+            color: #e0e0e0;
+        }
+
+        .message .sender {
+            font-weight: bold;
+            font-size: 12px;
+            margin-bottom: 5px;
+            opacity: 0.8;
+        }
+
+        .message.user .sender {
+            color: #ffffff;
+        }
+
+        .message.captain .sender {
+            color: #00ff88;
+        }
+
+        .input-area {
+            background: #1a1a1a;
+            padding: 15px 20px;
+            border-top: 1px solid #333;
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-area input {
+            flex: 1;
+            background: #2d2d2d;
+            border: 1px solid #444;
+            color: #e0e0e0;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        .input-area input:focus {
+            border-color: #00ff88;
+            box-shadow: 0 0 0 2px rgba(0, 255, 136, 0.1);
+        }
+
+        .input-area button {
+            background: linear-gradient(135deg, #00ff88 0%, #00cc6f 100%);
+            color: #0a0a0a;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .input-area button:active {
+            transform: scale(0.95);
+        }
+
+        .input-area button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .timestamp {
+            font-size: 10px;
+            opacity: 0.6;
+            margin-top: 4px;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #666;
+            margin-top: 50px;
+        }
+
+        .empty-state .emoji {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .message {
+                max-width: 90%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏴‍☠️ Captain CP</h1>
+        <div class="status" id="status">Connecting...</div>
+    </div>
+
+    <div class="messages" id="messages">
+        <div class="empty-state">
+            <div class="emoji">🏴‍☠️</div>
+            <p>Captain CP is online</p>
+            <p style="font-size: 12px; margin-top: 10px;">Send a message to start</p>
+        </div>
+    </div>
+
+    <div class="input-area">
+        <input 
+            type="text" 
+            id="messageInput" 
+            placeholder="Message Captain CP..." 
+            autocomplete="off"
+        />
+        <button id="sendButton">Send</button>
+    </div>
+
+    <script>
+        const messagesContainer = document.getElementById('messages');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const statusElement = document.getElementById('status');
+
+        let isOnline = false;
+
+        // Check service status
+        async function checkStatus() {
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+                
+                if (data.status === 'online') {
+                    isOnline = true;
+                    statusElement.textContent = `Online • Uptime: ${data.uptime.formatted}`;
+                    statusElement.classList.add('online');
+                } else {
+                    isOnline = false;
+                    statusElement.textContent = 'Offline';
+                    statusElement.classList.remove('online');
+                }
+            } catch (error) {
+                isOnline = false;
+                statusElement.textContent = 'Connection error';
+                statusElement.classList.remove('online');
+            }
+        }
+
+        // Add message to chat
+        function addMessage(text, sender, timestamp = new Date()) {
+            const emptyState = messagesContainer.querySelector('.empty-state');
+            if (emptyState) {
+                emptyState.remove();
+            }
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const senderDiv = document.createElement('div');
+            senderDiv.className = 'sender';
+            senderDiv.textContent = sender === 'user' ? 'You' : 'Captain CP 🏴‍☠️';
+            
+            const textDiv = document.createElement('div');
+            textDiv.textContent = text;
+            
+            const timestampDiv = document.createElement('div');
+            timestampDiv.className = 'timestamp';
+            timestampDiv.textContent = new Date(timestamp).toLocaleTimeString();
+            
+            messageDiv.appendChild(senderDiv);
+            messageDiv.appendChild(textDiv);
+            messageDiv.appendChild(timestampDiv);
+            
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        // Send message
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message || !isOnline) return;
+
+            // Add user message
+            addMessage(message, 'user');
+            messageInput.value = '';
+            sendButton.disabled = true;
+
+            try {
+                const response = await fetch('/message', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ message })
+                });
+
+                const data = await response.json();
+                
+                // Add Captain CP response
+                addMessage(data.response, 'captain', data.processed_at);
+            } catch (error) {
+                addMessage('Error: Could not reach Captain CP', 'captain');
+            } finally {
+                sendButton.disabled = false;
+                messageInput.focus();
+            }
+        }
+
+        // Event listeners
+        sendButton.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Check status on load and periodically
+        checkStatus();
+        setInterval(checkStatus, 5000);
+
+        // Focus input on load
+        messageInput.focus();
+    </script>
+</body>
+</html>

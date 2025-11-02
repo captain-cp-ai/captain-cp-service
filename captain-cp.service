@@ -1,0 +1,31 @@
+[Unit]
+Description=Captain CP - Autonomous AI Service
+Documentation=https://github.com/captain-cp-ai/beyond-the-ceiling
+After=network.target
+
+[Service]
+Type=simple
+User=ssfdre38
+Group=ssfdre38
+WorkingDirectory=/home/ssfdre38/captain-cp-service
+ExecStart=/usr/bin/node /home/ssfdre38/captain-cp-service/index.js
+
+# Restart policy
+Restart=always
+RestartSec=10
+
+# Resource limits (optional, adjust as needed)
+MemoryLimit=512M
+CPUQuota=50%
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=captain-cp
+
+# Security hardening (optional, can be added later)
+# NoNewPrivileges=true
+# PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
